@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The app's signature, which every APK shows"
+regexTarget = "line"
+regexes = ['''android:apk-key-hash:''']
