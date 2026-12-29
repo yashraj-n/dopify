@@ -1,17 +1,21 @@
 import { Pressable, View } from "react-native";
+import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import type { SharedValue } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import { withUniwind } from "uniwind";
 
 import { TYPE } from "@/design";
-import { closeness } from "@/sliding-pill";
+import { closeness, slideTo } from "@/sliding-pill";
 
 const AnimatedText = withUniwind(Animated.Text);
 
 /** How much of a title shows while its page is closed. It stays readable in both themes. */
 const CLOSED = 0.5;
 
-function Title({ position, slot, text }: { position: SharedValue<number>; slot: number; text: string }) {
+type TitleProps = { position: SharedValue<number>; slot: number; text: string };
+
+function Title({ position, slot, text }: TitleProps) {
   const style = useAnimatedStyle(() => ({
     opacity: CLOSED + (1 - CLOSED) * closeness(position, slot),
   }));
@@ -25,6 +29,41 @@ function Title({ position, slot, text }: { position: SharedValue<number>; slot: 
     >
       {text}
     </AnimatedText>
+  );
+}
+
+/** Opens as soon as a finger touches it. The pages slide right then, also when the app is busy drawing the new one. */
+function TitleButton({
+  position,
+  slot,
+  text,
+  selected,
+  onOpen,
+}: TitleProps & { selected: boolean; onOpen: () => void }) {
+  const open = () => {
+    if (!selected) {
+      onOpen();
+    }
+  };
+  const touch = useTapGesture({
+    onBegin: () => {
+      slideTo(position, slot);
+      scheduleOnRN(open);
+    },
+  });
+  return (
+    <GestureDetector gesture={touch}>
+      <Pressable
+        accessibilityRole="tab"
+        accessibilityLabel={text}
+        accessibilityState={{ selected }}
+        // Only a screen reader gets here without a touch.
+        onPress={open}
+        className="min-h-12 shrink justify-center"
+      >
+        <Title position={position} slot={slot} text={text} />
+      </Pressable>
+    </GestureDetector>
   );
 }
 
@@ -43,16 +82,14 @@ export function TitleSwitch({
   return (
     <View accessibilityRole="tablist" className="shrink flex-row gap-4">
       {titles.map((text, slot) => (
-        <Pressable
+        <TitleButton
           key={text}
-          accessibilityRole="tab"
-          accessibilityLabel={text}
-          accessibilityState={{ selected: slot === selected }}
-          onPress={() => onChange(slot)}
-          className="min-h-12 shrink justify-center"
-        >
-          <Title position={position} slot={slot} text={text} />
-        </Pressable>
+          position={position}
+          slot={slot}
+          text={text}
+          selected={slot === selected}
+          onOpen={() => onChange(slot)}
+        />
       ))}
     </View>
   );
