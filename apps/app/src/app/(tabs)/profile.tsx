@@ -230,11 +230,7 @@ function BlockedApps() {
       ) : null}
       <View className={CARD}>
         <View className="flex-row px-4 pt-3.5">
-          {missing ? (
-            <RowText title={t("profile.appsToBlock")} />
-          ) : (
-            <RowText title={lockedText} note={t(onBreak ? "profile.tapToSeeBreak" : "profile.tapToUnlock")} />
-          )}
+          <RowText title={missing ? t("profile.appsToBlock") : lockedText} />
         </View>
         <ScrollView
           horizontal
@@ -261,17 +257,8 @@ function BlockedApps() {
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={
-                  onBreak ? `${app.name}, ${t("home.showsBreak")}` : t("profile.unlockApp", { app: app.name })
-                }
-                // Without the permission nothing is blocked, so there is nothing to spend coins on.
-                disabled={missing !== undefined}
-                onPress={() =>
-                  router.navigate({
-                    pathname: onBreak ? "/unlocked" : "/buy",
-                    params: { app: app.name, package: app.id },
-                  })
-                }
+                accessibilityLabel={`${app.name}, ${t("apps.title")}`}
+                onPress={() => router.navigate("/apps")}
                 className="items-center gap-2 active:opacity-70"
                 style={{ width: APP_WIDTH }}
               >
