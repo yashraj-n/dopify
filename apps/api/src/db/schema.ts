@@ -212,6 +212,7 @@ export const dailyUsage = pgTable(
       enum: [
         "audio",
         "quiz",
+        "quizTry",
         "book",
         "translation",
         "todo",

@@ -15,6 +15,7 @@
     "build": "tsrs -p tsconfig.build.json",
     "typecheck": "tsrs --noEmit",
     "test": "bun test",
+    "simulate": "bun test/spam.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun src/migrate.ts"
   },

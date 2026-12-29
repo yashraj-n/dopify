@@ -5,6 +5,7 @@ import type { Database } from "./db";
 import { ledger, unlocks, users } from "./db/schema";
 import type { Balances, BreakMinutes, Currency } from "./economy";
 import {
+  BREAK_MINUTES_DAILY,
   CALLS_PAID_DAILY,
   CALL_REWARD,
   COIN_PRICES,
@@ -13,6 +14,7 @@ import {
   WATER_REWARD,
   WATER_WAIT_SECONDS,
   dayOf,
+  dayStartOf,
 } from "./economy";
 
 export const lockUser = (tx: Database, userId: string) =>
@@ -145,6 +147,15 @@ export const findUnlock = async (db: Database, userId: string, key: string) => {
   return unlock;
 };
 
+/** The minutes bought today. The emergency pass is free, so it does not count. */
+export const countBreakMinutes = async (db: Database, userId: string, now: Date) => {
+  const [row] = await db
+    .select({ minutes: sql<number>`coalesce(sum(${unlocks.minutes}), 0)::int` })
+    .from(unlocks)
+    .where(and(eq(unlocks.userId, userId), gt(unlocks.cost, 0), gte(unlocks.createdAt, dayStartOf(now))));
+  return row?.minutes ?? 0;
+};
+
 type BuyInput = {
   key: string;
   minutes: BreakMinutes;
@@ -168,6 +179,9 @@ export const buyUnlock = (db: Database, userId: string, input: BuyInput, now: Da
     // The price may have changed since the phone showed it. Never charge more than the user agreed to.
     if (cost !== input.expectedCost) {
       return { ok: false, error: "price_changed" } as const;
+    }
+    if ((await countBreakMinutes(tx, userId, now)) + input.minutes > BREAK_MINUTES_DAILY) {
+      return { ok: false, error: "daily_limit" } as const;
     }
     const balances = await getBalances(tx, userId);
     if (parts.some(({ currency, price }) => balances[currency] < price)) {

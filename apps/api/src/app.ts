@@ -18,6 +18,7 @@ import { laptops, pairingCodes } from "./db/schema";
 import { describeError } from "./describe-error";
 import {
   AGENT_GAP_MS,
+  BREAK_MINUTES_DAILY,
   COIN_PRICES,
   BOARDS,
   CALLS_PAID_DAILY,
@@ -67,6 +68,7 @@ import { createTodos } from "./todos";
 import { bearerToken, createPairingCode, createToken, hashToken } from "./tokens";
 import {
   buyUnlock,
+  countBreakMinutes,
   countGlasses,
   countPaidCalls,
   findUnlock,
@@ -144,6 +146,8 @@ const GYM_STATUS = {
   refused: 422,
   daily_limit: 429,
 } as const;
+
+const QUIZ_STATUS = { not_found: 404, not_read: 409, daily_limit: 429 } as const;
 
 const CHALLENGE_STATUS = {
   not_found: 404,
@@ -290,6 +294,7 @@ export const createApp = (
           glasses,
           waterWait,
           paidCalls,
+          breakMinutes,
           activeDays,
           recent,
           agent,
@@ -302,6 +307,7 @@ export const createApp = (
           countGlasses(db, user.id, dayOf(now)),
           getWaterWait(db, user.id, now),
           countPaidCalls(db, user.id, dayOf(now)),
+          countBreakMinutes(db, user.id, now),
           getActiveDays(db, user.id),
           getRecentEarnings(db, user.id),
           getAgent(db, user.id, now),
@@ -325,6 +331,7 @@ export const createApp = (
           sharing,
           water: { glasses, cap: WATER_DAILY_CAP, wait: { seconds: WATER_WAIT_SECONDS, left: waterWait } },
           calls: { reward: CALL_REWARD, paid: paidCalls, limit: CALLS_PAID_DAILY },
+          breakMinutes: { bought: breakMinutes, limit: BREAK_MINUTES_DAILY },
           streak: streakOf(activeDays, now),
           activeDays: activeDays.slice(0, 7),
           today: dayOf(now),
@@ -817,9 +824,11 @@ export const createApp = (
           return c.json({ error: "not_found" } as const, 404);
         }
         const result = await finishChapter(db, c.get("user").id, chapter, clock());
-        return result.ok
-          ? c.json({ earned: result.earned }, 200)
-          : c.json({ error: "too_fast", secondsLeft: result.secondsLeft } as const, 409);
+        if (!result.ok) {
+          return c.json({ error: "too_fast", secondsLeft: result.secondsLeft } as const, 409);
+        }
+        const { earned, nextPays, quizPays } = result;
+        return c.json({ earned, nextPays, quizPays }, 200);
       })
 
       .get("/chapters/:id/audio/:part", phone, zValidator("query", inLanguage), async (c) => {
@@ -871,8 +880,10 @@ export const createApp = (
           const { answers } = c.req.valid("json");
           const result = chapter
             ? await library.answerQuiz(c.get("user").id, chapter, language, answers, clock())
-            : undefined;
-          return result ? c.json(result, 200) : c.json({ error: "not_found" } as const, 404);
+            : ({ ok: false, error: "not_found" } as const);
+          return result.ok
+            ? c.json(result.result, 200)
+            : c.json({ error: result.error }, QUIZ_STATUS[result.error]);
         },
       )
 

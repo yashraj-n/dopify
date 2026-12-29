@@ -7,6 +7,11 @@ export const COIN_PRICES: Balances = { mind: 2, health: 2, strength: 1, charisma
 /** How many different coins a break of 5 or 10 minutes takes, so that nobody gets by on one kind of task. */
 export const BREAK_KINDS = { 5: 2, 10: 3 } as const;
 export type BreakMinutes = keyof typeof BREAK_KINDS;
+/**
+ * The most minutes that can be bought in a day. It is what someone gets who does everything properly while their
+ * agent works, so only spamming runs into it. The emergency pass comes on top.
+ */
+export const BREAK_MINUTES_DAILY = 90;
 /** Everything pays double while the agent works. */
 export const WORKING_MULTIPLIER = 2;
 
@@ -18,6 +23,9 @@ export const WATER_WAIT_SECONDS = 10 * 60;
 export const EMERGENCY_MINUTES = 2;
 /** Mind for one chapter, and again for passing its quiz. */
 export const READING_REWARD = 2;
+/** More can be read and passed in a day, for no coins. A chapter pays again on another day, and a quiz never does. */
+export const READS_PAID_DAILY = 4;
+export const QUIZZES_PAID_DAILY = 4;
 /** Right answers out of four. */
 export const QUIZ_PASS = 3;
 /**
@@ -27,6 +35,8 @@ export const QUIZ_PASS = 3;
 export const DAILY_LIMITS = {
   audio: 30,
   quiz: 8,
+  /** Quizzes handed in before they were passed, or guessing would get there in the end. */
+  quizTry: 10,
   book: 20,
   translation: 20,
   todo: 30,
@@ -68,6 +78,8 @@ export const MATHS_REWARDS: Record<MathsLevel, { coins: number; fastCoins: numbe
   medium: { coins: 2, fastCoins: 3, fastSeconds: 60 },
   hard: { coins: 3, fastCoins: 4, fastSeconds: 120 },
 };
+/** Nobody reads and types ten answers in less, so a quicker round was played by a script and pays nothing. */
+export const MATHS_FASTEST_SECONDS: Record<MathsLevel, number> = { easy: 8, medium: 12, hard: 20 };
 export const MATHS_PROBLEMS = 10;
 /** Solving fewer pays nothing, or skipping everything would earn coins. */
 export const MATHS_PASS = 8;

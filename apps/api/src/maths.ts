@@ -1,4 +1,4 @@
-import { and, count, eq, gte, isNotNull, min } from "drizzle-orm";
+import { and, count, eq, gt, min } from "drizzle-orm";
 
 import { getRewardMultiplier } from "./agent";
 import type { Database } from "./db";
@@ -6,6 +6,7 @@ import { ledger, mathsRounds } from "./db/schema";
 import type { MathsLevel } from "./economy";
 import {
   MATHS_COUNTDOWN_SECONDS,
+  MATHS_FASTEST_SECONDS,
   MATHS_LEVELS,
   MATHS_PASS,
   MATHS_PROBLEMS,
@@ -27,18 +28,12 @@ const countLeft = async (db: Database, userId: string, day: string) => {
   return Math.max(0, MATHS_ROUNDS_DAILY - (row?.used ?? 0));
 };
 
-/** The best time for each level. Rounds with too few solved do not count. */
+/** The best time for each level. Only rounds that paid count. */
 const findBests = async (db: Database, userId: string) => {
   const rows = await db
     .select({ level: mathsRounds.level, best: min(mathsRounds.timeMs) })
     .from(mathsRounds)
-    .where(
-      and(
-        eq(mathsRounds.userId, userId),
-        isNotNull(mathsRounds.finishedAt),
-        gte(mathsRounds.solved, MATHS_PASS),
-      ),
-    )
+    .where(and(eq(mathsRounds.userId, userId), gt(mathsRounds.earned, 0)))
     .groupBy(mathsRounds.level);
   const bests: Record<MathsLevel, number | null> = { easy: null, medium: null, hard: null };
   for (const { level, best } of rows) {
@@ -139,7 +134,7 @@ export const finishMaths = (
     const solved = problems.filter(({ answer }, index) => answers[index] === answer).length;
     const playedMs = now.getTime() - round.startedAt.getTime() - MATHS_COUNTDOWN_SECONDS * 1000;
     const timeMs = Math.max(0, playedMs) + (problems.length - solved) * MATHS_SKIP_SECONDS * 1000;
-    const passed = solved >= MATHS_PASS;
+    const passed = solved >= MATHS_PASS && playedMs >= MATHS_FASTEST_SECONDS[level] * 1000;
     const reward = timeMs < fastSeconds * 1000 ? fastCoins : coins;
     const earned = passed ? reward * (await getRewardMultiplier(tx, userId, now)) : 0;
     const best = (await findBests(tx, userId))[level];

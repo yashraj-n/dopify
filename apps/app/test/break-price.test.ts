@@ -1,10 +1,30 @@
 import { describe, expect, test } from "bun:test";
 
-import { canPayWith, longestBreak, mixText, pickCoins } from "@/break-price";
+import { canPayWith, fitsToday, longestBreak, mixText, pickCoins, soldOutAt } from "@/break-price";
 
 const wallet = (mind: number, health: number, strength: number, charisma: number) => ({
   balances: { mind, health, strength, charisma },
   prices: { mind: 2, health: 2, strength: 1, charisma: 1 },
+});
+
+const bought = (minutes: number) => ({
+  ...wallet(9, 9, 9, 9),
+  breakMinutes: { bought: minutes, limit: 90 },
+});
+
+describe("the minutes of a day", () => {
+  test("stop the longer break first, and then every break", () => {
+    expect(longestBreak(bought(80))).toBe(10);
+    expect(longestBreak(bought(85))).toBe(5);
+    expect(fitsToday(bought(85), 10)).toBe(false);
+    expect(soldOutAt(bought(85))).toBeUndefined();
+    expect(longestBreak(bought(90))).toBeUndefined();
+    expect(soldOutAt(bought(90))).toBe(90);
+  });
+
+  test("have no end until the server knows about them", () => {
+    expect(soldOutAt({})).toBeUndefined();
+  });
 });
 
 describe("the coins for a break", () => {
