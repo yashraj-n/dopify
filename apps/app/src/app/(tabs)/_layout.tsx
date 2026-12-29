@@ -92,7 +92,7 @@ export default function TabsLayout() {
             state={state}
             onOpen={(name) => {
               const open = state.routes[state.index];
-              // The normal way queues it first, and that draws the whole app once more before the tab opens.
+              // The normal way queues it first, and that draws the whole app once more before it opens.
               if (open) {
                 descriptors[open.key]?.navigation.dispatchSync({ type: "NAVIGATE", payload: { name } });
               }
