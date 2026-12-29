@@ -55,11 +55,17 @@ export function BuyButton({
           <Text className="font-headline text-[19px] leading-7 text-on-brand">
             {title ?? t("common.buy")}
           </Text>
-          {cost.map(({ currency, amount }) => (
-            <View key={currency} className="rounded-full bg-card px-2.5 py-1">
-              <Price currency={currency} amount={amount} />
+          {cost.length > 0 ? (
+            <View className="min-h-[28px] flex-row items-center gap-2.5 rounded-full bg-card px-3 py-1">
+              {cost.map(({ currency, amount }) =>
+                amount === 1 ? (
+                  <Icon key={currency} name={COINS[currency].icon} size={16} />
+                ) : (
+                  <Price key={currency} currency={currency} amount={amount} />
+                ),
+              )}
             </View>
-          ))}
+          ) : null}
         </View>
       )}
     </Pressable>
