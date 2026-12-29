@@ -1,4 +1,5 @@
 import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 
@@ -53,13 +54,27 @@ function GymPay() {
   return gym ? <GymTime status={gym} /> : <CoinText currency="strength" />;
 }
 
+/** By then the sheet has covered almost all of its way. Building the pictures any sooner would make it stutter. */
+const LANDED_MS = 130;
+
+const useLanded = () => {
+  const [landed, setLanded] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setLanded(true), LANDED_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return landed;
+};
+
 export default function QuickAddScreen() {
   const { t } = useTranslation();
   const reward = useReward();
   const router = useRouter();
   const close = useGoBack();
+  // The sheet comes up at once, and the cat and the pictures follow.
+  const shown = useLanded();
   return (
-    <SheetScreen swipeToClose peek={<PeekingCat />} onClose={close}>
+    <SheetScreen swipeToClose peek={shown ? <PeekingCat /> : null} onClose={close}>
       <Text accessibilityRole="header" className={`text-ink ${TYPE.headline}`}>
         {t("quickAdd.title")}
       </Text>
@@ -67,12 +82,14 @@ export default function QuickAddScreen() {
         <Shelf>
           <Thing
             order={0}
+            shown={shown}
             name="todo"
             title={t("quickAdd.todo")}
             onPress={() => router.replace("/todo/new")}
           />
           <Thing
             order={1}
+            shown={shown}
             name="water"
             title={t("quickAdd.water")}
             pay={<WaterPay />}
@@ -80,6 +97,7 @@ export default function QuickAddScreen() {
           />
           <Thing
             order={2}
+            shown={shown}
             name="book"
             title={t("quickAdd.read")}
             pay={<CoinText currency="mind" points={reward(READING_REWARD)} />}
@@ -89,6 +107,7 @@ export default function QuickAddScreen() {
         <Shelf>
           <Thing
             order={3}
+            shown={shown}
             name="maths"
             title={t("maths.title")}
             pay={<CoinText currency="mind" />}
@@ -96,6 +115,7 @@ export default function QuickAddScreen() {
           />
           <Thing
             order={4}
+            shown={shown}
             name="gym"
             title={t("quickAdd.gym")}
             pay={<GymPay />}
@@ -103,6 +123,7 @@ export default function QuickAddScreen() {
           />
           <Thing
             order={5}
+            shown={shown}
             name="call"
             title={t("quickAdd.family")}
             pay={<CallPay />}

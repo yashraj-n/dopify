@@ -26,18 +26,18 @@ const drop = (order: number) =>
     75: { opacity: 1, transform: [{ translateY: -7 }, { rotate: "-1deg" }] },
     100: { opacity: 1, transform: [{ translateY: 0 }, { rotate: "0deg" }] },
   })
-    .duration(560)
-    .delay(120 + order * 60);
+    .duration(360)
+    .delay(order * 25);
 
 /** Comes up from behind the edge of a sheet, of which it covers this height. */
-export const climb = (height: number) =>
+export const climb = (height: number, delay = 260) =>
   new Keyframe({
     0: { transform: [{ translateY: height }] },
     70: { transform: [{ translateY: -4 }], easing: EASE },
     100: { transform: [{ translateY: 0 }] },
   })
     .duration(480)
-    .delay(260);
+    .delay(delay);
 
 /** The cat looks over the top edge of a sheet and waves. */
 export function PeekingCat() {
@@ -47,7 +47,7 @@ export function PeekingCat() {
       className="absolute right-2 overflow-hidden"
       style={{ top: -PEEK, width: CAT + 32, height: PEEK + 1 }}
     >
-      <MotionView entering={climb(PEEK)}>
+      <MotionView entering={climb(PEEK, 0)}>
         <Cat width={CAT} arm="wave" />
       </MotionView>
     </View>
@@ -60,12 +60,15 @@ export function Thing({
   name,
   title,
   pay,
+  shown,
   onPress,
 }: {
   order: number;
   name: StickerName;
   title: string;
   pay?: ReactNode;
+  /** Whether its picture is there. The pictures take the longest to build. */
+  shown: boolean;
   onPress: () => void;
 }) {
   return (
@@ -74,13 +77,13 @@ export function Thing({
       onPress={onPress}
       className="flex-1 items-center px-1 active:opacity-70"
     >
-      <MotionView
-        entering={drop(order)}
-        className="justify-end"
-        style={{ height: BOARD_TOP, marginBottom: BOARD + BRACKET }}
-      >
-        <Sticker name={name} size={THING} />
-      </MotionView>
+      <View className="justify-end" style={{ height: BOARD_TOP, marginBottom: BOARD + BRACKET }}>
+        {shown ? (
+          <MotionView entering={drop(order)}>
+            <Sticker name={name} size={THING} />
+          </MotionView>
+        ) : null}
+      </View>
       <Text numberOfLines={2} className={`text-center text-ink ${TYPE.title}`}>
         {title}
       </Text>

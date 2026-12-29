@@ -66,7 +66,7 @@ const GLASSES = {
   10: { name: "blocking.fullGlass", width: 58, height: 70 },
 } as const;
 
-const EDGE = 16;
+export const EDGE = 16;
 const GAP = 12;
 const PURSE_HEIGHT = 104;
 const COIN = 46;
@@ -87,19 +87,16 @@ const POUR = 1150;
 const GROW = 760;
 const POURED = LIFT + TILT + 160 + POUR;
 
-/** The large glass of the break itself. It stands in the same place on both screens, so one can turn into the other. */
-export const useBreakGlass = () => {
-  const { width, height } = useWindowDimensions();
-  const { top } = useSafeAreaInsets();
-  const tall = Math.min(252, height * 0.31);
-  const wide = tall * 0.78;
-  return { width: wide, height: tall, left: (width - wide) / 2, top: top + 150 };
-};
-
 type Point = { x: number; y: number };
 
-/** Where everything stands. The counter is as high as what lies on it, and the cat gets the rest. */
-const usePlaces = () => {
+/** Two buttons on the counter, with the space around them. */
+const BUTTONS_HEIGHT = 178;
+
+/**
+ * Where everything stands. The counter is as high as what lies on it, and the cat gets the rest.
+ * During the break only two buttons lie on it, so it is lower. The cat and the glass go down with it.
+ */
+export const usePlaces = () => {
   const { width, height } = useWindowDimensions();
   const { top, bottom } = useSafeAreaInsets();
   const purse = height - Math.max(bottom, 8) - 10 - PURSE_HEIGHT;
@@ -121,7 +118,11 @@ const usePlaces = () => {
   const stoveCenterX = width - 6 - PAN.width + PAN.center;
   const stove = { x: stoveCenterX - STOVE.width / 2, y: counter - STOVE.height };
   const pan = { x: stoveCenterX - PAN.center, y: stove.y - PAN.foot };
-  return { width, top, purse, menu, counter, awning, cat, glass, coin, stoveCenterX, stove, pan };
+  const low = height - Math.max(bottom, 8) - BUTTONS_HEIGHT;
+  const tall = Math.min(190, (low - awning) * 0.36);
+  const breakGlass = { width: tall * 0.78, height: tall, left: width - 20 - tall * 0.78, top: low - tall };
+  const places = { width, top, purse, menu, counter, awning, cat, glass, coin, stoveCenterX, stove, pan };
+  return { ...places, low, breakGlass };
 };
 
 function Coin({ currency, size = COIN }: { currency: Currency; size?: number }) {
@@ -378,7 +379,7 @@ export function Purse({
 }
 
 type Step = "asleep" | "awake" | "cooking" | "pouring";
-const POSES: Record<Step, Pose> = {
+export const POSES: Record<Step, Pose> = {
   asleep: { eyes: "asleep", smile: false, arm: "down", tilt: 8 },
   awake: { arm: "up", tilt: -4 },
   cooking: { arm: "up", tilt: 4 },
@@ -402,7 +403,7 @@ export function ChaiStall({ closed, onLeave }: { closed?: Closed; onLeave: () =>
   const query = useMe();
   const buy = useBuyTime();
   const places = usePlaces();
-  const breakGlass = useBreakGlass();
+  const { breakGlass } = places;
   const reducedMotion = useReducedMotion();
   const [step, setStep] = useState<Step>(closed ? "asleep" : "awake");
   const [picked, setPicked] = useState<Array<Currency>>([]);
@@ -471,7 +472,6 @@ export function ChaiStall({ closed, onLeave }: { closed?: Closed; onLeave: () =>
 
   const pay = (me: Me, chosen: Order) => {
     const cooked = wait(COIN_EVERY * (chosen.coins.length - 1) + COIN_FLIES + SPLASH);
-    const parts = chosen.coins.map((coin) => ({ amount: me.prices[coin], name: t(`coins.${coin}`) }));
     const serve = async () => {
       await cooked;
       if (gone.current) {
@@ -480,8 +480,7 @@ export function ChaiStall({ closed, onLeave }: { closed?: Closed; onLeave: () =>
       await pour();
       chaiMade.set(dayInIndia(Date.now()));
       if (!gone.current) {
-        const receipt = t("blocking.spent", { coins: mixText(parts) });
-        router.replace({ pathname: "/unlocked", params: { ...target, receipt } });
+        router.replace({ pathname: "/unlocked", params: { ...target, from: "stall" } });
       }
     };
     setOrder(chosen);
@@ -491,7 +490,7 @@ export function ChaiStall({ closed, onLeave }: { closed?: Closed; onLeave: () =>
       {
         minutes: chosen.minutes,
         coins: chosen.coins,
-        expectedCost: parts.reduce((sum, { amount }) => sum + amount, 0),
+        expectedCost: chosen.coins.reduce((sum, coin) => sum + me.prices[coin], 0),
       },
       {
         onSuccess: () => void serve(),
@@ -507,11 +506,23 @@ export function ChaiStall({ closed, onLeave }: { closed?: Closed; onLeave: () =>
   const swinging = useAnimatedStyle(() => ({ transform: [{ rotate: `${swing.get() * 9}deg` }] }));
   // The cat makes room for the pan, which comes over the glass.
   const catMoves = order?.minutes === BREAKS[0] ? Math.max(0, glassAt.x + 16 - EDGE) : -8;
-  const catStyle = useAnimatedStyle(() => ({ transform: [{ translateX: aside.get() * catMoves }] }));
+  // Once the chai is poured, the menu goes away and the counter sinks to where it is during the break.
+  const sinks = places.low - places.counter;
+  const catStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: aside.get() * catMoves * (1 - grown.get()) },
+      { translateY: sinks * grown.get() },
+    ],
+  }));
+  const sinking = useAnimatedStyle(() => ({ transform: [{ translateY: sinks * grown.get() }] }));
+  const leaving = useAnimatedStyle(() => ({
+    opacity: 1 - grown.get(),
+    transform: [{ translateY: sinks * grown.get() }],
+  }));
   const spout = { x: glassAt.x + STREAM.width / 2, y: places.counter - 190 };
   const panStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateX: (spout.x - PAN.lip.x - places.pan.x) * lifted.get() + 260 * away.get() },
+      { translateX: (spout.x - PAN.lip.x - places.pan.x) * lifted.get() + places.width * away.get() },
       { translateY: (spout.y - PAN.lip.y - places.pan.y) * lifted.get() - 40 * away.get() },
       { rotate: `${-52 * tilted.get()}deg` },
     ],
@@ -536,7 +547,6 @@ export function ChaiStall({ closed, onLeave }: { closed?: Closed; onLeave: () =>
       ],
     };
   });
-  const washing = useAnimatedStyle(() => ({ opacity: grown.get() }));
 
   const me = query.data;
   const short = step === "awake" && me !== undefined && longestBreak(me) === undefined;
@@ -564,7 +574,7 @@ export function ChaiStall({ closed, onLeave }: { closed?: Closed; onLeave: () =>
   return (
     <View className="flex-1 overflow-hidden bg-canvas">
       <Sky />
-      <Posts top={places.awning} floor={places.counter} />
+      <Posts top={places.awning} floor={places.low} />
       <MotionView
         style={[{ position: "absolute", left: EDGE, top: places.counter - places.cat * CAT_RATIO }, catStyle]}
       >
@@ -583,10 +593,15 @@ export function ChaiStall({ closed, onLeave }: { closed?: Closed; onLeave: () =>
         </View>
       ) : null}
 
-      <Counter top={places.counter} />
-      <View pointerEvents="none" style={{ position: "absolute", left: places.stove.x, top: places.stove.y }}>
+      <MotionView pointerEvents="none" style={[FILL, sinking]}>
+        <Counter top={places.counter} />
+      </MotionView>
+      <MotionView
+        pointerEvents="none"
+        style={[{ position: "absolute", left: places.stove.x, top: places.stove.y }, leaving]}
+      >
         <Stove heat={heat} />
-      </View>
+      </MotionView>
       {closed && step !== "pouring" && step !== "cooking" ? (
         <MotionView
           exiting={FadeOut.duration(200)}
@@ -644,14 +659,17 @@ export function ChaiStall({ closed, onLeave }: { closed?: Closed; onLeave: () =>
           {closed?.below}
         </SafeArea>
       ) : (
-        <View
+        <MotionView
           className="absolute"
-          style={{
-            left: EDGE,
-            right: EDGE,
-            top: places.menu,
-            height: places.purse - places.menu + PURSE_HEIGHT,
-          }}
+          style={[
+            {
+              left: EDGE,
+              right: EDGE,
+              top: places.menu,
+              height: places.purse - places.menu + PURSE_HEIGHT,
+            },
+            leaving,
+          ]}
         >
           <QueryGate query={query}>
             {(data) => {
@@ -711,7 +729,7 @@ export function ChaiStall({ closed, onLeave }: { closed?: Closed; onLeave: () =>
               );
             }}
           </QueryGate>
-        </View>
+        </MotionView>
       )}
 
       <MotionView
@@ -759,21 +777,15 @@ export function ChaiStall({ closed, onLeave }: { closed?: Closed; onLeave: () =>
       ) : null}
 
       {order ? (
-        <>
-          <MotionView pointerEvents="none" style={[FILL, washing]}>
-            <Sky />
-            <Counter top={breakGlass.top + breakGlass.height} />
-          </MotionView>
-          <MotionView
-            pointerEvents="none"
-            style={[
-              { position: "absolute", left: breakGlass.left, top: breakGlass.top, transformOrigin: "bottom" },
-              growing,
-            ]}
-          >
-            <ChaiGlass width={breakGlass.width} height={breakGlass.height} level={level} />
-          </MotionView>
-        </>
+        <MotionView
+          pointerEvents="none"
+          style={[
+            { position: "absolute", left: breakGlass.left, top: breakGlass.top, transformOrigin: "bottom" },
+            growing,
+          ]}
+        >
+          <ChaiGlass width={breakGlass.width} height={breakGlass.height} level={level} />
+        </MotionView>
       ) : (
         <View className="absolute right-4" style={{ top: places.top + 8 }}>
           {step === "asleep" ? null : <RoundButton icon="x" label={t("common.close")} onPress={onLeave} />}

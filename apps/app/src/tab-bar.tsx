@@ -1,5 +1,4 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
 import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -140,9 +139,9 @@ function OpenTile({ position }: { position: SharedValue<number> }) {
   );
 }
 
-function PlusButton() {
+/** Opens as soon as a finger touches it, like the tabs. */
+function PlusButton({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation();
-  const router = useRouter();
   return (
     <View className="flex-1 items-center">
       <Pressable
@@ -150,7 +149,9 @@ function PlusButton() {
         accessibilityRole="button"
         accessibilityLabel={t("tabs.quickActions")}
         hitSlop={TOUCH_SLOP}
-        onPress={() => router.navigate("/quick-add")}
+        onPressIn={onOpen}
+        // For a screen reader, which presses without a touch. After a touch the sheet is open already.
+        onPress={onOpen}
         className="h-11 w-[52px] items-center justify-center rounded-[16px] bg-ink active:opacity-80"
       >
         <Icon name="plus" size={24} color="on-ink" />
@@ -239,7 +240,7 @@ export function TabBar({ state, onOpen }: { state: TabState; onOpen: (name: stri
         const waiting = tab?.name === "friends" && requests > 0;
         return tab ? (
           <Fragment key={key}>
-            {index === PLUS_SLOT ? <PlusButton /> : null}
+            {index === PLUS_SLOT ? <PlusButton onOpen={() => onOpen("quick-add")} /> : null}
             <TabButton
               position={position}
               slot={slotOf(index)}
