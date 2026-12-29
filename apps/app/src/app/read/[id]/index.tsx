@@ -212,6 +212,8 @@ function EndTile({
 /** How close to the bottom counts as the end of the chapter. */
 const END_SPACE = 80;
 const SETTLED_MS = 1000;
+/** Kept free below the text, so what comes up when the chapter is done is not below the screen. */
+const RESULT_HEIGHT = 228;
 
 /** Counts screens of text as pages, and remembers the place. */
 const usePages = (id: string, finished: boolean, onEnd: () => void) => {
@@ -441,12 +443,15 @@ export default function ReaderScreen() {
       const { y, viewport } = scrollMetrics.current;
       refreshJump(speaking, y, viewport);
     },
+    // The last onScroll can be skipped, and then the end of the chapter would be missed.
     onScrollEndDrag: (event: { nativeEvent: NativeScrollEvent }) => {
       const e = event.nativeEvent;
+      pageScroll(e);
       updateSilentFocus(e.contentOffset.y, e.layoutMeasurement.height);
     },
     onMomentumScrollEnd: (event: { nativeEvent: NativeScrollEvent }) => {
       const e = event.nativeEvent;
+      pageScroll(e);
       updateSilentFocus(e.contentOffset.y, e.layoutMeasurement.height);
     },
     onLayout: (event: { nativeEvent: { layout: { height: number } } }) => {
@@ -682,7 +687,7 @@ export default function ReaderScreen() {
               />
             );
           })}
-          <View className="gap-3 pt-10">
+          <View className="gap-3 pt-10" style={{ minHeight: RESULT_HEIGHT }}>
             {finish.isPending ? <ActivityIndicator colorClassName="accent-ink" className="py-2" /> : null}
             {secondsLeft === undefined ? null : (
               <Text accessibilityLiveRegion="polite" className={`text-ink-soft ${TYPE.note}`}>
