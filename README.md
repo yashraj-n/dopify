@@ -97,8 +97,8 @@ A break is a glass of chai. It only goes down while a locked app is open, and wh
 
 | Do this | Get this | Limit |
 | :-- | :-- | :-- |
-| Read or listen to a chapter | 2 Mind | |
-| Pass the quiz after it, with 3 of 4 right | 2 Mind | |
+| Read or listen to a chapter | 2 Mind | 4 a day |
+| Pass the quiz after it, with 3 of 4 right | 2 Mind | 4 a day, each quiz once |
 | Solve ten quick sums | 1 to 4 Mind | 5 rounds a day |
 | Drink a glass of water | 1 Health | 6 a day, 10 minutes apart |
 | Finish a to-do and prove it with a photo | 2 Mind, Health or Strength, or 1 if it's late | 4 a day |
@@ -106,6 +106,8 @@ A break is a glass of chai. It only goes down while a locked app is open, and wh
 | Call your family and talk for 3 minutes | 1 Charisma | 2 a day |
 | Do a friend's challenge | 1 coin for each of you | 4 a day |
 | Finish all three daily tasks | 2 Mind on top | Once a day |
+
+You can buy up to 90 minutes a day, however many coins you have.
 
 </details>
 

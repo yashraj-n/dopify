@@ -28,7 +28,7 @@ export const messageOf = (error: unknown, t: TFunction) =>
 
 type MeResponse = InferResponseType<typeof api.me.$get, 200>;
 type WaterResponse = MeResponse["water"];
-type Newer = "calls" | "rewardMultiplier" | "clothes";
+type Newer = "calls" | "rewardMultiplier" | "clothes" | "breakMinutes";
 /** An app update can arrive before the API it needs, and then these and the wait for water are missing. */
 export type Me = Omit<MeResponse, Newer | "water"> &
   Partial<Pick<MeResponse, Newer>> & {
@@ -116,6 +116,12 @@ type Purchase = {
   expectedCost: number;
 };
 
+const REFUSED = {
+  price_changed: "errors.priceChanged",
+  not_enough_coins: "errors.notEnoughCoins",
+  daily_limit: "errors.minutesLimit",
+} as const;
+
 const buyTime = async (purchase: Purchase) => {
   await recoverUnlock();
   const key = randomUUID();
@@ -124,9 +130,7 @@ const buyTime = async (purchase: Purchase) => {
   if (response.status === 409) {
     pendingUnlock.clear();
     const { error } = await response.json();
-    throw new FriendlyError((t) =>
-      t(error === "price_changed" ? "errors.priceChanged" : "errors.notEnoughCoins"),
-    );
+    throw new FriendlyError((t) => t(REFUSED[error]));
   }
   if (!response.ok) {
     throw new Error("/unlocks failed");

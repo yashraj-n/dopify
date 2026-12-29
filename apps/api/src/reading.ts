@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, like, lt, sql } from "drizzle-orm";
 
 import { getRewardMultiplier } from "./agent";
 import { BilledError } from "./billed-error";
@@ -14,7 +14,14 @@ import {
   quizzes,
   readings,
 } from "./db/schema";
-import { DAILY_LIMITS, QUIZ_PASS, READING_REWARD, dayOf } from "./economy";
+import {
+  DAILY_LIMITS,
+  QUIZZES_PAID_DAILY,
+  QUIZ_PASS,
+  READING_REWARD,
+  READS_PAID_DAILY,
+  dayOf,
+} from "./economy";
 import { ENGLISH } from "./languages";
 import type { Language } from "./languages";
 import { quizSchema } from "./sarvam";
@@ -22,6 +29,7 @@ import type { Ai, Quiz } from "./sarvam";
 import { shareWork } from "./share-work";
 import { audioParts } from "./text";
 import { translateLines, translateQuiz } from "./translation";
+import { lockUser } from "./wallet";
 
 /** An ordinary reader manages about 230 words a minute. */
 const WORDS_PER_MINUTE = 230;
@@ -128,40 +136,71 @@ export const openChapter = async (
   };
 };
 
-const reward = async (
-  db: Database,
-  userId: string,
-  reason: "read" | "quiz",
-  key: string,
-  day: string,
-  now: Date,
-) => {
-  const amount = READING_REWARD * (await getRewardMultiplier(db, userId, now));
-  const [added] = await db
-    .insert(ledger)
-    .values({ userId, currency: "mind", amount, reason, key, day, createdAt: now })
-    .onConflictDoNothing()
-    .returning({ amount: ledger.amount });
-  return added?.amount ?? 0;
+const PAID_DAILY = { read: READS_PAID_DAILY, quiz: QUIZZES_PAID_DAILY };
+type Reason = keyof typeof PAID_DAILY;
+
+/** Whether another one would still earn something today. */
+const stillPays = async (db: Database, userId: string, reason: Reason, day: string) => {
+  const [paid] = await db
+    .select({ times: count() })
+    .from(ledger)
+    .where(
+      and(eq(ledger.userId, userId), eq(ledger.day, day), eq(ledger.reason, reason), gt(ledger.amount, 0)),
+    );
+  return (paid?.times ?? 0) < PAID_DAILY[reason];
+};
+
+/** Everything is written down, but only the first few each day earn Mind. The user has to be locked. */
+const reward = async (tx: Database, userId: string, reason: Reason, key: string, now: Date) => {
+  const day = dayOf(now);
+  const amount = (await stillPays(tx, userId, reason, day))
+    ? READING_REWARD * (await getRewardMultiplier(tx, userId, now))
+    : 0;
+  await tx.insert(ledger).values({ userId, currency: "mind", amount, reason, key, day, createdAt: now });
+  return amount;
+};
+
+/** What they were paid the first time they did it, on any day. Undefined when they never did. */
+const findDone = async (db: Database, userId: string, reason: Reason, chapterId: string) => {
+  const [done] = await db
+    .select({ earned: ledger.amount })
+    .from(ledger)
+    .where(and(eq(ledger.userId, userId), like(ledger.key, `${reason}:${chapterId}:%`)))
+    .orderBy(asc(ledger.createdAt))
+    .limit(1);
+  return done;
 };
 
 /** Pays once a day for each chapter, and only after enough time to read it. */
-export const finishChapter = async (db: Database, userId: string, chapter: Chapter, now: Date) => {
-  const day = dayOf(now);
-  const key = readKey(chapter.id, day);
-  const [[paid], [previous], [opened]] = await Promise.all([
-    db
+export const finishChapter = (db: Database, userId: string, chapter: Chapter, now: Date) =>
+  db.transaction(async (tx) => {
+    // One chapter at a time, or many that are finished together would all count the same minutes.
+    await lockUser(tx, userId);
+    const day = dayOf(now);
+    const key = readKey(chapter.id, day);
+    const describe = async (earned: number) => ({
+      ok: true as const,
+      earned,
+      /** Whether the next chapter and this one's quiz would still earn something today. */
+      nextPays: await stillPays(tx, userId, "read", day),
+      quizPays:
+        !(await findDone(tx, userId, "quiz", chapter.id)) && (await stillPays(tx, userId, "quiz", day)),
+    });
+    const [finished] = await tx
       .select({ id: ledger.id })
       .from(ledger)
-      .where(and(eq(ledger.userId, userId), eq(ledger.key, key))),
-    db
+      .where(and(eq(ledger.userId, userId), eq(ledger.key, key)));
+    if (finished) {
+      return describe(0);
+    }
+    const [previous] = await tx
       .select({ at: ledger.createdAt })
       .from(ledger)
       .where(and(eq(ledger.userId, userId), eq(ledger.reason, "read")))
       .orderBy(desc(ledger.createdAt))
-      .limit(1),
+      .limit(1);
     // The latest opening, so a chapter opened just before midnight still counts after it.
-    db
+    const [opened] = await tx
       .select({ at: readings.openedAt })
       .from(readings)
       .where(
@@ -172,20 +211,16 @@ export const finishChapter = async (db: Database, userId: string, chapter: Chapt
         ),
       )
       .orderBy(desc(readings.openedAt))
-      .limit(1),
-  ]);
-  if (paid) {
-    return { ok: true, earned: 0 } as const;
-  }
-  const needed = (chapter.words / SKIMMING_WORDS_PER_MINUTE) * 60;
-  // The same minutes cannot pay for two chapters, so opening many at once does not help.
-  const startedAt = opened ? Math.max(opened.at.getTime(), previous?.at.getTime() ?? 0) : now.getTime();
-  const secondsLeft = Math.ceil(needed - (now.getTime() - startedAt) / 1000);
-  if (!opened || secondsLeft > 0) {
-    return { ok: false, secondsLeft } as const;
-  }
-  return { ok: true, earned: await reward(db, userId, "read", key, day, now) } as const;
-};
+      .limit(1);
+    const needed = (chapter.words / SKIMMING_WORDS_PER_MINUTE) * 60;
+    // The same minutes cannot pay for two chapters, so opening many at once does not help.
+    const startedAt = opened ? Math.max(opened.at.getTime(), previous?.at.getTime() ?? 0) : now.getTime();
+    const secondsLeft = Math.ceil(needed - (now.getTime() - startedAt) / 1000);
+    if (!opened || secondsLeft > 0) {
+      return { ok: false, secondsLeft } as const;
+    }
+    return describe(await reward(tx, userId, "read", key, now));
+  });
 
 type Usage = keyof typeof DAILY_LIMITS;
 
@@ -355,17 +390,42 @@ export const createLibrary = (db: Database, ai: Ai | undefined) => {
     ) => {
       const quiz = await readQuiz(chapter.id, language);
       if (!quiz) {
-        return undefined;
+        return { ok: false, error: "not_found" } as const;
       }
-      const day = dayOf(now);
+      if (!(await findDone(db, userId, "read", chapter.id))) {
+        return { ok: false, error: "not_read" } as const;
+      }
       const correct = quiz.filter((question, index) => question.answer === answers[index]).length;
       const passed = correct >= QUIZ_PASS;
+      /** Pays once for each quiz, because passing it shows the answers. */
+      const pay = () =>
+        db.transaction(async (tx) => {
+          await lockUser(tx, userId);
+          const done = await findDone(tx, userId, "quiz", chapter.id);
+          if (done) {
+            return { earned: 0, limitReached: done.earned === 0 };
+          }
+          const earned = await reward(tx, userId, "quiz", quizKey(chapter.id, dayOf(now)), now);
+          return { earned, limitReached: earned === 0 };
+        });
+      const mark = async () => (passed ? pay() : { earned: 0, limitReached: false });
+      // Someone who passed can look at it again as often as they like.
+      const marked = (await findDone(db, userId, "quiz", chapter.id))
+        ? await mark()
+        : await withinLimit(db, userId, "quizTry", now, mark);
+      if (marked === "limit") {
+        return { ok: false, error: "daily_limit" } as const;
+      }
       return {
-        correct,
-        passed,
-        earned: passed ? await reward(db, userId, "quiz", quizKey(chapter.id, day), day, now) : 0,
-        results: quiz.map(({ answer, why }) => ({ answer, why })),
-      };
+        ok: true,
+        result: {
+          correct,
+          passed,
+          ...marked,
+          // A wrong try shows no answers, or the next one would only be copying.
+          results: passed ? quiz.map(({ answer, why }) => ({ answer, why })) : [],
+        },
+      } as const;
     },
   };
 };

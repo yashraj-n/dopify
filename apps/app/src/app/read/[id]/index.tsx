@@ -182,14 +182,15 @@ function EndTile({
 }: {
   icon: IconName;
   title: string;
-  note: string;
+  /** What it pays, or nothing when it pays no more today. */
+  note: string | undefined;
   primary?: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}. ${note}`}
+      accessibilityLabel={note ? `${title}. ${note}` : title}
       onPress={onPress}
       className={`flex-1 gap-5 rounded-[20px] p-4 active:opacity-80 ${primary ? "bg-ink" : "bg-sand"}`}
     >
@@ -198,9 +199,11 @@ function EndTile({
         <Text className={`font-strong text-[15px] leading-5 ${primary ? "text-on-ink" : "text-ink"}`}>
           {title}
         </Text>
-        <Text className={`font-body text-[12px] leading-4 ${primary ? "text-on-ink/70" : "text-ink-soft"}`}>
-          {note}
-        </Text>
+        {note ? (
+          <Text className={`font-body text-[12px] leading-4 ${primary ? "text-on-ink/70" : "text-ink-soft"}`}>
+            {note}
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -704,21 +707,30 @@ export default function ReaderScreen() {
             ) : null}
             {finish.data?.earned === 0 ? (
               <Text className={`text-ink-soft ${TYPE.note}`}>
-                {t("reader.alreadyEarned", { coin: t("coins.mind") })}
+                {t(finish.data.nextPays ? "reader.alreadyEarned" : "reader.limitReached", {
+                  coin: t("coins.mind"),
+                })}
               </Text>
             ) : null}
-            <View className="flex-row gap-3">
-              <EndTile icon="sparkles" title={t("reader.takeQuiz")} note={reward} onPress={openQuiz} />
-              {finish.isSuccess && nextId ? (
+            {finish.isSuccess ? (
+              <View className="flex-row gap-3">
                 <EndTile
-                  primary
-                  icon="arrow-right"
-                  title={t("reader.nextChapter")}
-                  note={reward}
-                  onPress={() => router.replace({ pathname: "/read/[id]", params: { id: nextId } })}
+                  icon="sparkles"
+                  title={t("reader.takeQuiz")}
+                  note={finish.data.quizPays ? reward : undefined}
+                  onPress={openQuiz}
                 />
-              ) : null}
-            </View>
+                {nextId ? (
+                  <EndTile
+                    primary
+                    icon="arrow-right"
+                    title={t("reader.nextChapter")}
+                    note={finish.data.nextPays ? reward : undefined}
+                    onPress={() => router.replace({ pathname: "/read/[id]", params: { id: nextId } })}
+                  />
+                ) : null}
+              </View>
+            ) : null}
           </View>
         </ScrollView>
         {jumpDirection && !fits ? (

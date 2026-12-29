@@ -9,7 +9,7 @@ import type { AppType } from "../src/app";
 import { createApp } from "../src/app";
 import { createBookshelf } from "../src/bookshelf";
 import { ledger, sessions, users } from "../src/db/schema";
-import { MATHS_LEVELS } from "../src/economy";
+import { MATHS_FASTEST_SECONDS, MATHS_LEVELS } from "../src/economy";
 import type { MathsLevel } from "../src/economy";
 import { createProblems } from "../src/problems";
 import { hashToken } from "../src/tokens";
@@ -114,6 +114,16 @@ const solve = (text: string) => {
   }
   return operator === "+" ? value + Number(last) : value - Number(last);
 };
+
+test.each(MATHS_LEVELS)("%s rounds that nobody could play so fast pay nothing", async (level) => {
+  const phone = await signIn();
+  const fastest = MATHS_FASTEST_SECONDS[level];
+  expect(await play(phone, level, fastest - 1)).toMatchObject({ solved: 10, earned: 0, newBest: false });
+  expect(await coins(phone)).toEqual([]);
+  expect((await overview(phone)).levels.map(({ best }) => best)).toEqual([null, null, null]);
+  expect(await play(phone, level, fastest)).toMatchObject({ newBest: true });
+  expect(await coins(phone)).toHaveLength(1);
+});
 
 describe("problems", () => {
   test.each(MATHS_LEVELS)("%s rounds have ten different problems with whole answers", (level) => {

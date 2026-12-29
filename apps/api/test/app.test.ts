@@ -22,9 +22,12 @@ import {
 } from "../src/db/schema";
 import {
   AGENT_TIMEOUT_MS,
+  BREAK_MINUTES_DAILY,
   CURRENCIES,
   DAILY_LIMITS,
+  QUIZZES_PAID_DAILY,
   RANKS_SHOWN,
+  READS_PAID_DAILY,
   WATER_WAIT_SECONDS,
   dayOf,
   streakOf,
@@ -192,6 +195,25 @@ const buy = (
   minutes: 5 | 10 = 5,
   coins: Array<Currency> = ["health", "mind"],
 ) => api().unlocks.$post({ json: { key, minutes, coins, expectedCost } }, phone);
+
+const open = (phone: ReturnType<typeof bearer>, id: string) =>
+  api().chapters[":id"].$get({ param: { id }, query: {} }, phone);
+const finish = (phone: ReturnType<typeof bearer>, id: string) =>
+  api().chapters[":id"].finish.$post({ param: { id } }, phone);
+/** Opens a chapter, takes the time and finishes it. */
+const read = async (phone: ReturnType<typeof bearer>, id: string) => {
+  await open(phone, id);
+  advance(5 * MINUTE);
+  const response = await finish(phone, id);
+  if (response.status !== 200) {
+    throw new Error(`not finished: ${response.status}`);
+  }
+  return response.json();
+};
+const hand = (phone: ReturnType<typeof bearer>, id: string, answers: Array<number>) =>
+  api().chapters[":id"].quiz.$post({ param: { id }, query: {}, json: { answers } }, phone);
+/** Every chapter of the two books that the tests stock. */
+const SIX = [345, 1342].flatMap((book) => [1, 2, 3].map((position) => `${book}-${position}`));
 
 const call = async (phone: ReturnType<typeof bearer>, key = newKey()) => {
   const response = await api().calls.$post({ json: { key } }, phone);
@@ -594,6 +616,27 @@ describe("unlocks", () => {
     expect((await me(phone)).balances).toEqual({ mind: 18, health: 18, strength: 19, charisma: 18 });
   });
 
+  test("a day has only so many minutes, also for many orders at once", async () => {
+    const phone = await signUp();
+    await give(phone, { mind: 200, health: 200, strength: 200, charisma: 200 });
+    expect((await api()["emergency-pass"].$post({}, phone)).status).toBe(200);
+    const order = () => buy(phone, 5, newKey(), 10, ["mind", "health", "charisma"]);
+    const orders = await Promise.all(Array.from({ length: 20 }, order));
+    expect(orders.filter(({ status }) => status === 200)).toHaveLength(BREAK_MINUTES_DAILY / 10);
+    expect((await me(phone)).breakMinutes).toEqual({
+      bought: BREAK_MINUTES_DAILY,
+      limit: BREAK_MINUTES_DAILY,
+    });
+    const before = (await me(phone)).balances;
+    const refused = await buy(phone, 4);
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({ error: "daily_limit" });
+    expect((await me(phone)).balances).toEqual(before);
+    advance(24 * 60 * MINUTE);
+    expect((await me(phone)).breakMinutes.bought).toBe(0);
+    expect((await order()).status).toBe(200);
+  });
+
   test("the emergency pass works once a day", async () => {
     const phone = await signUp();
     expect(await (await api()["emergency-pass"].$post({}, phone)).json()).toEqual({ minutes: 2 });
@@ -941,9 +984,9 @@ describe("reading", () => {
     expect((await api().chapters[":id"].finish.$post({ param }, phone)).status).toBe(409);
     advance(2 * MINUTE);
     const first = await api().chapters[":id"].finish.$post({ param }, phone);
-    expect(await first.json()).toEqual({ earned: 2 });
+    expect(await first.json()).toEqual({ earned: 2, nextPays: true, quizPays: true });
     const second = await api().chapters[":id"].finish.$post({ param }, phone);
-    expect(await second.json()).toEqual({ earned: 0 });
+    expect(await second.json()).toMatchObject({ earned: 0, nextPays: true });
     expect((await me(phone)).balances.mind).toBe(2);
     const shelf = await (await api().chapters.$get({}, phone)).json();
     expect(shelf).toContainEqual(
@@ -962,6 +1005,29 @@ describe("reading", () => {
     expect([await finish("1342-1"), await finish("1342-2")]).toEqual([200, 409]);
     advance(5 * MINUTE);
     expect(await finish("1342-2")).toBe(200);
+  });
+
+  test("many chapters finished together pay for one", async () => {
+    const phone = await signUp();
+    await Promise.all(SIX.map((id) => open(phone, id)));
+    advance(5 * MINUTE);
+    const finished = await Promise.all(SIX.map((id) => finish(phone, id)));
+    expect(finished.filter(({ status }) => status === 200)).toHaveLength(1);
+    expect((await me(phone)).balances.mind).toBe(2);
+  });
+
+  test("only the first chapters of a day pay, and the others still count as read", async () => {
+    const phone = await signUp();
+    const earned: Array<number> = [];
+    for (const id of SIX.slice(0, READS_PAID_DAILY + 1)) {
+      earned.push((await read(phone, id)).earned);
+    }
+    expect(earned).toEqual([...Array.from({ length: READS_PAID_DAILY }, () => 2), 0]);
+    const last = SIX[READS_PAID_DAILY] ?? "";
+    expect(await (await finish(phone, last)).json()).toEqual({ earned: 0, nextPays: false, quizPays: true });
+    expect((await (await api().shelf.$get({}, phone)).json()).chaptersToday).toBe(READS_PAID_DAILY + 1);
+    advance(24 * 60 * MINUTE);
+    expect(await read(phone, SIX.at(-1) ?? "")).toMatchObject({ earned: 2 });
   });
 
   test("audio is made once, even when two people ask together", async () => {
@@ -1010,17 +1076,69 @@ describe("reading", () => {
     expect(pickFair(six, [fair, fair, fair, { correct: ["Morris"] }])).toBeUndefined();
   });
 
-  test("a quiz hides its answers, and pays once a day from three right answers", async () => {
+  test("a quiz hides its answers, and pays once from three right answers", async () => {
     const phone = await signUp();
+    await read(phone, param.id);
     const quiz = await api().chapters[":id"].quiz.$get({ param, query: {} }, phone);
     expect(await quiz.text()).not.toContain("answer");
-    const hand = async (answers: Array<number>) =>
-      (await api().chapters[":id"].quiz.$post({ param, query: {}, json: { answers } }, phone)).json();
-    expect(await hand([0, 1, 0, 0])).toMatchObject({ correct: 2, passed: false, earned: 0 });
-    expect(await hand([0, 1, 2, 0])).toMatchObject({ correct: 3, passed: true, earned: 2 });
-    expect(await hand([0, 1, 2, 3])).toMatchObject({ correct: 4, passed: true, earned: 0 });
+    const answer = async (answers: Array<number>) => (await hand(phone, param.id, answers)).json();
+    // Not even which ones were wrong, or the next try would only be copying.
+    expect(await answer([0, 1, 0, 0])).toEqual({
+      correct: 2,
+      passed: false,
+      earned: 0,
+      limitReached: false,
+      results: [],
+    });
+    expect(await answer([0, 1, 2, 0])).toMatchObject({ correct: 3, passed: true, earned: 2 });
+    expect(await answer([0, 1, 2, 3])).toMatchObject({ correct: 4, passed: true, earned: 0 });
     await api().chapters[":id"].quiz.$get({ param, query: {} }, phone);
     expect(quizzesWritten).toBe(1);
+    // They have seen the answers, so it pays nothing on another day either.
+    advance(24 * 60 * MINUTE);
+    expect(await read(phone, param.id)).toMatchObject({ earned: 2, quizPays: false });
+    expect(await answer([0, 1, 2, 3])).toMatchObject({ passed: true, earned: 0, limitReached: false });
+  });
+
+  test("a quiz needs the chapter to be read first", async () => {
+    const phone = await signUp();
+    await api().chapters[":id"].quiz.$get({ param, query: {} }, phone);
+    await open(phone, param.id);
+    expect((await hand(phone, param.id, [0, 1, 2, 3])).status).toBe(409);
+    await read(phone, param.id);
+    advance(24 * 60 * MINUTE);
+    expect(await (await hand(phone, param.id, [0, 1, 2, 3])).json()).toMatchObject({ earned: 2 });
+  });
+
+  test("a quiz cannot be guessed, also with many tries at once", async () => {
+    const phone = await signUp();
+    await read(phone, param.id);
+    await api().chapters[":id"].quiz.$get({ param, query: {} }, phone);
+    const guesses = Array.from({ length: 60 }, (_, index) => [3, 3, index % 4, 3]);
+    const tries = await Promise.all(guesses.map((answers) => hand(phone, param.id, answers)));
+    expect(tries.filter(({ status }) => status === 200)).toHaveLength(DAILY_LIMITS.quizTry);
+    expect((await hand(phone, param.id, [0, 1, 2, 3])).status).toBe(429);
+    advance(24 * 60 * MINUTE);
+    const many = await Promise.all([1, 2, 3].map(() => hand(phone, param.id, [0, 1, 2, 3])));
+    expect(many.map(({ status }) => status)).toEqual([200, 200, 200]);
+    expect((await me(phone)).balances.mind).toBe(4);
+  });
+
+  test("only the first quizzes of a day pay", async () => {
+    const phone = await signUp();
+    const earned: Array<number> = [];
+    for (const id of SIX.slice(0, QUIZZES_PAID_DAILY + 1)) {
+      await read(phone, id);
+      await api().chapters[":id"].quiz.$get({ param: { id }, query: {} }, phone);
+      const response = await hand(phone, id, [0, 1, 2, 3]);
+      if (response.status !== 200) {
+        throw new Error(`the quiz was refused: ${response.status}`);
+      }
+      const { limitReached, ...result } = await response.json();
+      expect(limitReached).toBe(result.earned === 0);
+      earned.push(result.earned);
+    }
+    expect(earned).toEqual([...Array.from({ length: QUIZZES_PAID_DAILY }, () => 2), 0]);
   });
 });
 
@@ -1072,6 +1190,7 @@ describe("reading in other languages", () => {
 
   test("a translated quiz has the same answers, and cannot be used to earn twice", async () => {
     const phone = await signUp();
+    await read(phone, param.id);
     const quiz = await api().chapters[":id"].quiz.$get(hindi, phone);
     expect(await quiz.json()).toContainEqual({
       question: "hi-IN Question 0",

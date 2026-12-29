@@ -359,6 +359,12 @@ export const useAnswerQuiz = (id: string, language: Language) => {
         query: { language },
         json: { answers },
       });
+      if (response.status === 409) {
+        throw new FriendlyError((t) => t("errors.quizNotRead"));
+      }
+      if (response.status === 429) {
+        throw new FriendlyError((t) => t("errors.quizTries"));
+      }
       if (response.status !== 200) {
         throw new Error("/quiz failed");
       }

@@ -21,7 +21,16 @@ import type { EasingFunction, EasingFunctionFactory, SharedValue } from "react-n
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBlockedApp } from "@/blocked-app";
-import { BREAKS, KINDS, canPayWith, longestBreak, mixText, pickCoins } from "@/break-price";
+import {
+  BREAKS,
+  KINDS,
+  canPayWith,
+  fitsToday,
+  longestBreak,
+  mixText,
+  pickCoins,
+  soldOutAt,
+} from "@/break-price";
 import type { BreakMinutes } from "@/break-price";
 import { CAT_RATIO, Cat } from "@/cat";
 import type { Pose } from "@/cat";
@@ -550,6 +559,7 @@ export function ChaiStall({ closed, onLeave }: { closed?: Closed; onLeave: () =>
 
   const me = query.data;
   const short = step === "awake" && me !== undefined && longestBreak(me) === undefined;
+  const soldOut = short ? soldOutAt(me) : undefined;
   const spent = order?.coins ?? [];
   const panTop = { x: places.stoveCenterX, y: places.pan.y + 8 };
 
@@ -560,6 +570,9 @@ export function ChaiStall({ closed, onLeave }: { closed?: Closed; onLeave: () =>
     if (order) {
       const names = order.coins.map((coin) => t(`coins.${coin}`)).join(" + ");
       return { title: t(step === "pouring" ? "blocking.pouring" : "blocking.goesIn", { coins: names }) };
+    }
+    if (soldOut !== undefined) {
+      return { title: t("blocking.soldOut"), note: t("blocking.soldOutNote", { minutes: soldOut }) };
     }
     if (short) {
       return { title: t("blocking.notEnough"), note: t("blocking.notEnoughNote", { amount: KINDS[5] }) };
@@ -679,15 +692,19 @@ export function ChaiStall({ closed, onLeave }: { closed?: Closed; onLeave: () =>
                   <View className="flex-row" style={{ height: MENU_HEIGHT, gap: GAP }}>
                     {short ? (
                       <View className="flex-1 justify-center px-2">
-                        <Button
-                          title={t("blocking.earnFirst")}
-                          onPress={() => router.navigate("/quick-add")}
-                        />
+                        {soldOut === undefined ? (
+                          <Button
+                            title={t("blocking.earnFirst")}
+                            onPress={() => router.navigate("/quick-add")}
+                          />
+                        ) : (
+                          <Button title={t("blocking.backToWork")} onPress={onLeave} />
+                        )}
                       </View>
                     ) : (
                       BREAKS.map((minutes, index) => {
                         const choice = { minutes, coins: pickCoins(data, minutes, used) };
-                        return order && order.minutes !== minutes ? (
+                        return (order ? order.minutes !== minutes : !fitsToday(data, minutes)) ? (
                           <View key={minutes} className="flex-1" />
                         ) : (
                           <MotionView

@@ -8,7 +8,7 @@ import { Keyframe, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getSecondsLeft } from "@/blocker";
-import { BREAKS, KINDS, canPayWith, longestBreak, pickCoins } from "@/break-price";
+import { BREAKS, KINDS, canPayWith, fitsToday, longestBreak, pickCoins, soldOutAt } from "@/break-price";
 import type { BreakMinutes } from "@/break-price";
 import { BuyButton } from "@/buy-button";
 import { ChaiGlass, FULL } from "@/chai-art";
@@ -38,11 +38,13 @@ function ChaiMenu({ me, secondsLeft, onClose }: { me: Me; secondsLeft: number; o
   const router = useRouter();
   const { top } = useSafeAreaInsets();
   const buy = useBuyTime();
-  const [minutes, setMinutes] = useState<BreakMinutes>(BREAKS[0]);
+  const [chosen, setMinutes] = useState<BreakMinutes>(BREAKS[0]);
+  const minutes = fitsToday(me, chosen) ? chosen : BREAKS[0];
   const [picked, setPicked] = useState<Array<Currency>>([]);
   const full = useSharedValue(FULL);
 
   const short = longestBreak(me) === undefined;
+  const soldOut = soldOutAt(me);
   const pair = pickCoins(me, BREAKS[0], picked);
   const coins = pickCoins(me, minutes, pair);
   const cost = coins.map((currency) => ({ currency, amount: me.prices[currency] }));
@@ -67,7 +69,7 @@ function ChaiMenu({ me, secondsLeft, onClose }: { me: Me; secondsLeft: number; o
   const title =
     secondsLeft > 0
       ? t("common.timeLeft", { time: clockText(secondsLeft) })
-      : t(short ? "blocking.notEnough" : "blocking.whichChai");
+      : t(soldOut === undefined ? (short ? "blocking.notEnough" : "blocking.whichChai") : "blocking.soldOut");
   return (
     <Modal
       transparent
@@ -103,13 +105,17 @@ function ChaiMenu({ me, secondsLeft, onClose }: { me: Me; secondsLeft: number; o
         {short ? (
           <>
             <Text className={`text-center text-ink-soft ${TYPE.body}`}>
-              {t("blocking.notEnoughNote", { amount: KINDS[BREAKS[0]] })}
+              {soldOut === undefined
+                ? t("blocking.notEnoughNote", { amount: KINDS[BREAKS[0]] })
+                : t("blocking.soldOutNote", { minutes: soldOut })}
             </Text>
-            <Button title={t("blocking.earnFirst")} onPress={() => leaveTo("/quick-add")} />
+            {soldOut === undefined ? (
+              <Button title={t("blocking.earnFirst")} onPress={() => leaveTo("/quick-add")} />
+            ) : null}
           </>
         ) : (
           <View className="flex-row gap-2">
-            {BREAKS.map((length) => (
+            {BREAKS.filter((length) => fitsToday(me, length)).map((length) => (
               <View
                 key={length}
                 className={`flex-1 rounded-[20px] border-2 pb-3 pt-2 ${length === minutes ? "border-ink bg-card" : "border-line"}`}

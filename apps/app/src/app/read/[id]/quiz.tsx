@@ -5,7 +5,7 @@ import { Text, View } from "react-native";
 import { SlideInRight } from "react-native-reanimated";
 
 import { CARD, TYPE, useGoBack } from "@/design";
-import { messageOf } from "@/me";
+import { FriendlyError, messageOf } from "@/me";
 import { EASE, MotionView } from "@/motion";
 import { Answers, Question, QuizPage } from "@/quiz";
 import { useAnswerQuiz, useQuiz, useReadingLanguage } from "@/reading";
@@ -45,7 +45,7 @@ export default function QuizScreen() {
   };
 
   if (hand.data) {
-    const { correct, passed, earned, results } = hand.data;
+    const { correct, passed, earned, limitReached, results } = hand.data;
     return (
       <QuizPage total={questions.length}>
         <View className="flex-1 gap-3 pt-2">
@@ -56,24 +56,29 @@ export default function QuizScreen() {
             {earned > 0
               ? t("common.earned", { points: earned, coin: t("coins.mind") })
               : passed
-                ? t("quiz.alreadyEarned", { coin: t("coins.mind") })
+                ? t(limitReached ? "quiz.limitReached" : "quiz.alreadyEarned", { coin: t("coins.mind") })
                 : t("quiz.failed", { pass: QUIZ_PASS, coin: t("coins.mind") })}
           </Text>
           {questions.map((item, index) => {
             const result = results[index];
-            const right = result?.answer === answers[index];
+            const answer = answers[index] ?? 0;
+            const right = result?.answer === answer;
             return (
               <View key={item.question} className={`gap-1 p-4 ${CARD}`}>
                 <View className="flex-row items-start gap-2">
-                  <Icon name={right ? "circle-check" : "circle-x"} color={right ? "good" : "bad"} />
+                  {result ? (
+                    <Icon name={right ? "circle-check" : "circle-x"} color={right ? "good" : "bad"} />
+                  ) : null}
                   <Text className={`flex-1 text-ink ${TYPE.title}`}>{item.question}</Text>
                 </View>
-                {passed && result ? (
+                {result ? (
                   <>
                     <Text className={`text-good ${TYPE.label}`}>{item.options[result.answer]}</Text>
                     <Text className={`text-ink-soft ${TYPE.note}`}>{result.why}</Text>
                   </>
-                ) : null}
+                ) : (
+                  <Text className={`text-ink-soft ${TYPE.label}`}>{item.options[answer]}</Text>
+                )}
               </View>
             );
           })}
@@ -97,12 +102,16 @@ export default function QuizScreen() {
         {failed ? (
           <View className="flex-1 justify-center gap-4 px-3">
             <ErrorText>{messageOf(quiz.error ?? hand.error, t)}</ErrorText>
-            <Button
-              title={t("common.tryAgain")}
-              kind="secondary"
-              busy={quiz.isFetching}
-              onPress={() => (hand.isError ? hand.mutate(answers) : void quiz.refetch())}
-            />
+            {hand.error instanceof FriendlyError ? (
+              <Button title={t("quiz.backToBook")} kind="secondary" onPress={goBack} />
+            ) : (
+              <Button
+                title={t("common.tryAgain")}
+                kind="secondary"
+                busy={quiz.isFetching}
+                onPress={() => (hand.isError ? hand.mutate(answers) : void quiz.refetch())}
+              />
+            )}
           </View>
         ) : (
           <Waiting text={t(hand.isIdle ? "quiz.writing" : "quiz.marking")} />
