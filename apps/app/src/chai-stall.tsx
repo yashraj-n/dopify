@@ -254,7 +254,7 @@ const beat = (to: number) => withTiming(to, { duration: 70 });
 export type Order = { minutes: BreakMinutes; coins: Array<Currency> };
 
 /** One of the two glasses, with what it costs below it. */
-export function GlassChoice({
+function GlassChoice({
   me,
   order: { minutes, coins },
   level,
@@ -322,7 +322,7 @@ export function GlassChoice({
 }
 
 /** Their coins. A tap puts one into the mix, or opens the way to earn it when there are too few. */
-export function Purse({
+function Purse({
   me,
   used,
   spent,

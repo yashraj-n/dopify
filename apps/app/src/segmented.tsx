@@ -10,13 +10,17 @@ export function Segmented<Id extends string | number>({
   options,
   value,
   onChange,
+  quiet = false,
 }: {
   /** What is being chosen, read aloud for the whole group. */
   label?: string;
   options: ReadonlyArray<{ id: Id; label: string; icon?: IconName }>;
   value: Id;
   onChange: (id: Id) => void;
+  /** A softer pill, for next to a button that matters more. */
+  quiet?: boolean;
 }) {
+  const selectedColor = quiet ? "ink" : "on-ink";
   const position = useSlide(options.findIndex(({ id }) => id === value));
   const picksValue = label !== undefined;
   return (
@@ -25,7 +29,7 @@ export function Segmented<Id extends string | number>({
       accessibilityLabel={label}
       className="flex-row gap-1 rounded-full bg-sand p-1"
     >
-      <SlidingPill position={position} slots={options.length} color="bg-ink" />
+      <SlidingPill position={position} slots={options.length} color={quiet ? "bg-line-deep" : "bg-ink"} />
       {options.map(({ id, label: text, icon }, slot) => (
         <Pressable
           key={id}
@@ -39,11 +43,11 @@ export function Segmented<Id extends string | number>({
             <View>
               <Icon name={icon} size={16} color="ink-soft" />
               <SlotFade position={position} slot={slot}>
-                <Icon name={icon} size={16} color="on-ink" />
+                <Icon name={icon} size={16} color={selectedColor} />
               </SlotFade>
             </View>
           ) : null}
-          <SlotLabel position={position} slot={slot} selectedColor="on-ink">
+          <SlotLabel position={position} slot={slot} selectedColor={selectedColor}>
             {text}
           </SlotLabel>
         </Pressable>
