@@ -441,7 +441,6 @@ export const mr: Dictionary = {
     bodyNote: "यावरून पाण्याचे ध्येय आणि जिम प्लॅन ठरतो. हे याच फोनवर राहते.",
     saveBody: "सेव्ह करा",
     signOut: "साइन आउट",
-    emojiCredit: "अ‍ॅनिमेटेड इमोजी: Noto, Google, CC BY 4.0",
     signOutTitle: "साइन आउट करायचे?",
     signOutText: "तुमचे कॉइन्स आणि स्ट्रीक राहतील. तुमच्या फिंगरप्रिंटने पुन्हा साइन इन करा.",
   },
@@ -1084,5 +1083,6 @@ export const mr: Dictionary = {
     website: "वेबसाइट",
     madeIn: "भारतात बनवले, जास्त स्क्रोल करणाऱ्या प्रत्येकासाठी.",
     allRights: "© {{year}} Dopify. सर्व हक्क राखीव.",
+    emojiCredit: "अ‍ॅनिमेटेड इमोजी: Noto, Google, CC BY 4.0",
   },
 };

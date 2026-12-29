@@ -441,7 +441,6 @@ export const pa: Dictionary = {
     bodyNote: "ਇਹ ਪਾਣੀ ਦਾ ਟੀਚਾ ਅਤੇ ਜਿਮ ਪਲਾਨ ਤੈਅ ਕਰਦੇ ਹਨ। ਇਹ ਇਸੇ ਫ਼ੋਨ 'ਤੇ ਰਹਿੰਦੇ ਹਨ।",
     saveBody: "ਸੇਵ ਕਰੋ",
     signOut: "ਸਾਈਨ ਆਉਟ",
-    emojiCredit: "ਐਨੀਮੇਟਿਡ ਇਮੋਜੀ: Noto, Google, CC BY 4.0",
     signOutTitle: "ਸਾਈਨ ਆਉਟ ਕਰਨਾ ਹੈ?",
     signOutText: "ਤੁਹਾਡੇ ਕੋਇਨ ਅਤੇ ਸਟ੍ਰੀਕ ਸਾਂਭੇ ਰਹਿਣਗੇ। ਆਪਣੇ ਫਿੰਗਰਪ੍ਰਿੰਟ ਨਾਲ ਦੁਬਾਰਾ ਸਾਈਨ ਇਨ ਕਰੋ।",
   },
@@ -1084,5 +1083,6 @@ export const pa: Dictionary = {
     website: "ਵੈੱਬਸਾਈਟ",
     madeIn: "ਭਾਰਤ ਵਿੱਚ ਬਣਿਆ, ਹਰ ਉਸ ਲਈ ਜੋ ਬਹੁਤ ਸਕ੍ਰੋਲ ਕਰਦਾ ਹੈ।",
     allRights: "© {{year}} Dopify. ਸਾਰੇ ਹੱਕ ਰਾਖਵੇਂ ਹਨ।",
+    emojiCredit: "ਐਨੀਮੇਟਿਡ ਇਮੋਜੀ: Noto, Google, CC BY 4.0",
   },
 };

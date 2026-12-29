@@ -441,7 +441,6 @@ export const te: Dictionary = {
     bodyNote: "ఇవి నీళ్ల లక్ష్యాన్ని, జిమ్ ప్లాన్‌ను నిర్ణయిస్తాయి. ఇవి ఈ ఫోన్‌లోనే ఉంటాయి.",
     saveBody: "సేవ్ చేయండి",
     signOut: "సైన్ అవుట్",
-    emojiCredit: "యానిమేటెడ్ ఎమోజీ: Noto, Google, CC BY 4.0",
     signOutTitle: "సైన్ అవుట్ చేయాలా?",
     signOutText: "మీ కాయిన్లు, స్ట్రీక్ భద్రంగా ఉంటాయి. మీ ఫింగర్‌ప్రింట్‌తో మళ్లీ సైన్ ఇన్ చేయండి.",
   },
@@ -1084,5 +1083,6 @@ export const te: Dictionary = {
     website: "వెబ్‌సైట్",
     madeIn: "భారతదేశంలో తయారైంది, ఎక్కువగా స్క్రోల్ చేసే అందరి కోసం.",
     allRights: "© {{year}} Dopify. అన్ని హక్కులు ప్రత్యేకించబడినవి.",
+    emojiCredit: "యానిమేటెడ్ ఎమోజీ: Noto, Google, CC BY 4.0",
   },
 };

@@ -25,6 +25,8 @@ import { SectionTitle } from "@/section-title";
 import { COINS, Icon } from "@/ui";
 import type { IconName } from "@/ui";
 
+const EMOJI_LICENCE = "https://creativecommons.org/licenses/by/4.0/";
+
 export function GroupedCard({ children }: { children: ReactNode }) {
   return <View className={`overflow-hidden ${CARD}`}>{children}</View>;
 }
@@ -269,6 +271,14 @@ export function AboutFooter() {
       <Text className={`text-center text-ink-soft opacity-60 ${TYPE.label}`}>
         {versionLabel ? `${APP_NAME} ${versionLabel} · ${copyright}` : copyright}
       </Text>
+      {/* The licence of the animated emoji asks for this. */}
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => void openExternalUrl(EMOJI_LICENCE)}
+        className="min-h-12 justify-center active:opacity-60"
+      >
+        <Text className={`text-center text-ink-soft ${TYPE.label}`}>{t("about.emojiCredit")}</Text>
+      </Pressable>
     </View>
   );
 }

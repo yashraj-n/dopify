@@ -432,7 +432,6 @@ export const en = {
     bodyNote: "They set your water goal and your gym plan, and stay on this phone.",
     saveBody: "Save",
     signOut: "Sign out",
-    emojiCredit: "Animated emoji: Noto, Google, CC BY 4.0",
     signOutTitle: "Sign out?",
     signOutText: "Your coins and streak are kept. Sign in again with your fingerprint.",
   },
@@ -1076,6 +1075,7 @@ export const en = {
     website: "Website",
     madeIn: "Made in India, for everyone who scrolls too much.",
     allRights: "© {{year}} Dopify. All rights reserved.",
+    emojiCredit: "Animated emoji: Noto, Google, CC BY 4.0",
   },
 } as const;
 

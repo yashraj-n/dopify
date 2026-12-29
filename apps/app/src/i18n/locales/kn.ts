@@ -441,7 +441,6 @@ export const kn: Dictionary = {
     bodyNote: "ಇವು ನೀರಿನ ಗುರಿ ಮತ್ತು ಜಿಮ್ ಪ್ಲಾನ್ ನಿರ್ಧರಿಸುತ್ತವೆ. ಇವು ಈ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ.",
     saveBody: "ಸೇವ್ ಮಾಡಿ",
     signOut: "ಸೈನ್ ಔಟ್",
-    emojiCredit: "ಅನಿಮೇಟೆಡ್ ಎಮೋಜಿ: Noto, Google, CC BY 4.0",
     signOutTitle: "ಸೈನ್ ಔಟ್ ಮಾಡಬೇಕಾ?",
     signOutText: "ನಿಮ್ಮ ಕಾಯಿನ್ ಮತ್ತು ಸ್ಟ್ರೀಕ್ ಹಾಗೆಯೇ ಇರುತ್ತವೆ. ನಿಮ್ಮ ಫಿಂಗರ್‌ಪ್ರಿಂಟ್‌ನಿಂದ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.",
   },
@@ -1084,5 +1083,6 @@ export const kn: Dictionary = {
     website: "ವೆಬ್‌ಸೈಟ್",
     madeIn: "ಭಾರತದಲ್ಲಿ ತಯಾರಿಸಲಾಗಿದೆ, ಹೆಚ್ಚು ಸ್ಕ್ರೋಲ್ ಮಾಡುವ ಎಲ್ಲರಿಗಾಗಿ.",
     allRights: "© {{year}} Dopify. ಎಲ್ಲಾ ಹಕ್ಕುಗಳನ್ನು ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ.",
+    emojiCredit: "ಅನಿಮೇಟೆಡ್ ಎಮೋಜಿ: Noto, Google, CC BY 4.0",
   },
 };
