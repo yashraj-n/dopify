@@ -149,7 +149,13 @@ export default function RootLayout() {
                 <Stack.Screen name="todo/[id]" />
                 <Stack.Screen name="blocked" options={{ animation: "fade" }} />
                 <Stack.Screen name="buy" options={{ animation: "fade" }} />
-                <Stack.Screen name="unlocked" options={{ animation: "fade" }} />
+                <Stack.Screen
+                  name="unlocked"
+                  options={({ route: { params } }) => ({
+                    // The stall ends with the same picture, and a fade between the two would flicker.
+                    animation: params && "from" in params ? "none" : "fade",
+                  })}
+                />
                 <Stack.Screen name="agent-finished" options={{ animation: "fade" }} />
                 <Stack.Screen name="notifications" />
                 <Stack.Screen name="how-it-works" options={{ animation: "fade" }} />

@@ -88,7 +88,7 @@ function EmergencyPass() {
             onSuccess: () =>
               router.replace({
                 pathname: "/unlocked",
-                params: { ...target, receipt: t("blocking.emergencyUsed") },
+                params: target,
               }),
           })
         }

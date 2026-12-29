@@ -10,7 +10,9 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
   withRepeat,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import type { SharedValue } from "react-native-reanimated";
@@ -48,6 +50,8 @@ const useLook = () => (useUniwind().theme === "dark" ? NIGHT : DAY);
 const POST = "#6B3F1F";
 const CLOTH = ["#F0592B", "#FFF1DC"];
 const TEA = "#B86A30";
+const SIGN = { open: "#2F7410", closed: "#5D3420", rope: "#5D3420" };
+export const CREAM = "#FFF1DC";
 
 export const FILL = { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } as const;
 
@@ -72,7 +76,7 @@ export function Sky() {
 }
 
 const STRIPES = Array.from({ length: 9 }, (_, index) => index);
-const AWNING_HEIGHT = 52;
+export const AWNING_HEIGHT = 52;
 
 function Stripe({ index, width, wind }: { index: number; width: number; wind: SharedValue<number> }) {
   const style = useAnimatedStyle(() => ({
@@ -154,6 +158,56 @@ export function Awning({ width, top }: { width: number; top: number }) {
     </View>
   );
 }
+
+/** Room for the board to swing in. */
+const SWAY = 14;
+
+/** A board that hangs from the cloth. It drops down and swings until it is still. */
+export function Sign({ top, width, rope, height, open, children }: SignProps) {
+  const drop = useSharedValue(-1);
+  const swing = useSharedValue(7);
+  useEffect(() => {
+    drop.set(withDelay(160, withSpring(0, { duration: 620, dampingRatio: 0.7 })));
+    swing.set(withDelay(160, withSpring(0, { duration: 1500, dampingRatio: 0.16 })));
+  }, [drop, swing]);
+  const start = AWNING_HEIGHT / 2;
+  const full = start + rope + height;
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: drop.get() * full }, { rotate: `${swing.get()}deg` }],
+  }));
+  const line = { width: 4, height: start + rope + 4, backgroundColor: SIGN.rope } as const;
+  return (
+    // It hides the board until that is below the cloth.
+    <View
+      className="absolute self-center overflow-hidden"
+      style={{ top: top + start, width: width + 2 * SWAY, height: full + SWAY, paddingHorizontal: SWAY }}
+    >
+      <Animated.View style={[{ transformOrigin: "top" }, style]}>
+        <View className="flex-row justify-between" style={{ paddingHorizontal: width * 0.16 }}>
+          <View style={line} />
+          <View style={line} />
+        </View>
+        <View
+          accessible
+          className="items-center justify-center rounded-[20px] px-3"
+          style={{ height, marginTop: -4, backgroundColor: open ? SIGN.open : SIGN.closed }}
+        >
+          {children}
+        </View>
+      </Animated.View>
+    </View>
+  );
+}
+type SignProps = {
+  /** Where the cloth starts. */
+  top: number;
+  width: number;
+  /** How much of the rope is below the cloth. */
+  rope: number;
+  height: number;
+  open: boolean;
+  children: ReactNode;
+};
 
 export function Counter({ top, children }: { top: number; children?: ReactNode }) {
   const { wood, edge } = useLook();
