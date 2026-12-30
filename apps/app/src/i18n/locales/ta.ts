@@ -306,6 +306,8 @@ export const ta: Dictionary = {
     until: "நாளை வரை பூட்டு",
     keep: "இருக்கட்டும்",
     keepLabel: "{{app}} பூட்டியே இருக்கட்டும்",
+    dropToUnlock: "நீக்க இங்கே விடுங்கள்",
+    holdToUnlock: "நீக்க அழுத்திப் பிடித்து கீழே இழுங்கள்",
     none: "இந்தப் பெயரில் ஆப் இல்லை",
   },
   cat: {

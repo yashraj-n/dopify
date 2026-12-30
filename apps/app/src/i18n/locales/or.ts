@@ -306,6 +306,8 @@ export const or: Dictionary = {
     until: "କାଲି ପର୍ଯ୍ୟନ୍ତ ଲକ୍",
     keep: "ଥାଉ",
     keepLabel: "{{app}} ଲକ୍ ଥାଉ",
+    dropToUnlock: "ହଟାଇବାକୁ ଏଠାରେ ଛାଡ଼ନ୍ତୁ",
+    holdToUnlock: "ହଟାଇବାକୁ ଦବାଇ ତଳକୁ ଟାଣନ୍ତୁ",
     none: "ଏହି ନାମର କୌଣସି ଆପ୍ ନାହିଁ",
   },
   cat: {

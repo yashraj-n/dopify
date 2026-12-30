@@ -306,6 +306,8 @@ export const hi: Dictionary = {
     until: "कल तक लॉक",
     keep: "रहने दें",
     keepLabel: "{{app}} को लॉक रहने दें",
+    dropToUnlock: "हटाने के लिए छोड़ें",
+    holdToUnlock: "हटाने के लिए दबाकर नीचे खींचें",
     none: "इस नाम का कोई ऐप नहीं",
   },
   cat: {

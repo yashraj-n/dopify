@@ -28,6 +28,7 @@ import { sendCalls } from "@/claims";
 import { useColor } from "@/colors";
 import { Cover } from "@/cover";
 import { Live } from "@/live";
+import { AppDragOverlay } from "@/locked-app-drag";
 import { syncApps } from "@/locked-apps";
 import { recoverUnlock } from "@/me";
 import { Reminders } from "@/reminder-planner";
@@ -173,6 +174,7 @@ export default function RootLayout() {
             {signedIn && onboarded ? <Live /> : null}
             <Reminders active={signedIn && onboarded} />
             <Widget active={signedIn} />
+            <AppDragOverlay />
             <Ask />
             {signedIn ? <AppLock /> : null}
             <ThemeFade />

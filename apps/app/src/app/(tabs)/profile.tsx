@@ -1,13 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIsFocused, useRouter } from "expo-router";
 import type { TFunction } from "i18next";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { LinearTransition } from "react-native-reanimated";
+import { FadeInDown, FadeOutUp, LinearTransition } from "react-native-reanimated";
 
-import { AppIcon } from "@/app-logos";
 import { ask } from "@/ask";
 import { getSecondsLeft, readPermissions, requestPermission, stopBlocker } from "@/blocker";
 import { BEDTIME } from "@/breath";
@@ -16,8 +15,10 @@ import { CARD, TYPE } from "@/design";
 import { hourText, weekdayLetter, weekdayText } from "@/i18n/format";
 import { AppLanguageSheet } from "@/language-sheet";
 import { LANGUAGES } from "@/languages";
-import { LockRow, useFreshLocks } from "@/lock-row";
-import { oftenLocked, useLockedApps, usePhoneApps } from "@/locked-apps";
+import { LockRow, takeOffApp, useFreshLocks } from "@/lock-row";
+import { LOCKED_TILE_WIDTH, LockedAppTile } from "@/locked-app-drag";
+import { nextOfferedApps, useLockedApps, usePhoneApps } from "@/locked-apps";
+import type { PhoneApp } from "@/locked-apps";
 import { CURRENCIES, messageOf, useMe, useUnpair } from "@/me";
 import type { Me } from "@/me";
 import { MeGate } from "@/me-gate";
@@ -39,10 +40,10 @@ import { waterGoal } from "@/water-goal";
 import { useWeek } from "@/week";
 
 const FLAME_SIZE = 236;
-/** Wide enough for a name such as Instagram. */
-const APP_WIDTH = 72;
 /** How many apps the card suggests to lock. */
 const OFFERED = 2;
+/** Brief guard so an accidental double tap does not immediately lock the row that slides up. */
+const LOCK_GUARD_MS = 250;
 
 function Row({ first = false, children }: { first?: boolean; children: ReactNode }) {
   return (
@@ -203,10 +204,16 @@ function BlockedApps() {
   const locked = useLockedApps();
   const { data: phoneApps = [] } = usePhoneApps();
   const { fresh, lock } = useFreshLocks();
-  // One that was just locked stays, so a second tap cannot lock the next one.
-  const offered = oftenLocked(phoneApps)
-    .filter(({ id }) => fresh.includes(id) || !locked.some((app) => app.id === id))
-    .slice(0, OFFERED);
+  const lastLockAt = useRef(0);
+  const offered = nextOfferedApps(phoneApps, locked, OFFERED);
+  const lockOffered = (app: PhoneApp) => {
+    const now = Date.now();
+    if (now - lastLockAt.current < LOCK_GUARD_MS) {
+      return;
+    }
+    lastLockAt.current = now;
+    lock(app);
+  };
   const lockedText = onBreak
     ? t("profile.unlocked", { time: clockText(secondsLeft) })
     : t("common.appsLocked", { count: locked.length });
@@ -228,7 +235,7 @@ function BlockedApps() {
           </Pressable>
         </View>
       ) : null}
-      <View className={CARD}>
+      <View className={`overflow-hidden ${CARD}`}>
         <View className="flex-row px-4 pt-3.5">
           <RowText title={missing ? t("profile.appsToBlock") : lockedText} />
         </View>
@@ -242,7 +249,7 @@ function BlockedApps() {
             accessibilityLabel={t("apps.addLabel")}
             onPress={() => router.navigate("/apps")}
             className="items-center gap-2 active:opacity-70"
-            style={{ width: APP_WIDTH }}
+            style={{ width: LOCKED_TILE_WIDTH }}
           >
             <View className="h-[52px] w-[52px] items-center justify-center rounded-[15px] border-2 border-dashed border-line-deep">
               <Icon name="plus" color="ink-soft" />
@@ -255,32 +262,25 @@ function BlockedApps() {
               entering={fresh.includes(app.id) ? pop(0) : undefined}
               layout={LinearTransition.duration(220)}
             >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${app.name}, ${t("apps.title")}`}
+              <LockedAppTile
+                app={app}
+                badge={missing || onBreak ? "none" : app.freeFrom !== undefined ? "tomorrow" : "lock"}
                 onPress={() => router.navigate("/apps")}
-                className="items-center gap-2 active:opacity-70"
-                style={{ width: APP_WIDTH }}
-              >
-                <View>
-                  <AppIcon app={app} size={52} />
-                  {missing || onBreak ? null : (
-                    <View className="absolute -bottom-1.5 -right-1.5 h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-card bg-ink">
-                      <Icon name="lock" size={10} color="on-ink" />
-                    </View>
-                  )}
-                </View>
-                <Text numberOfLines={1} className={`text-ink-soft ${TYPE.label}`}>
-                  {app.name}
-                </Text>
-              </Pressable>
+                onDropUnlock={(dropped) => takeOffApp(dropped, fresh.includes(dropped.id), t)}
+              />
             </MotionView>
           ))}
         </ScrollView>
         {offered.map((app) => (
-          <View key={app.id} className="border-t border-line px-4">
-            <LockRow app={app} fresh={fresh.includes(app.id)} onLock={lock} />
-          </View>
+          <MotionView
+            key={app.id}
+            entering={FadeInDown.duration(200)}
+            exiting={FadeOutUp.duration(160)}
+            layout={LinearTransition.duration(220)}
+            className="border-t border-line px-4"
+          >
+            <LockRow app={app} fresh={false} onLock={lockOffered} />
+          </MotionView>
         ))}
       </View>
     </>

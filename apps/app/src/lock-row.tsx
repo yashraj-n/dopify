@@ -1,5 +1,6 @@
 import { ImpactFeedbackStyle, impactAsync } from "expo-haptics";
 import { useFocusEffect } from "expo-router";
+import type { TFunction } from "i18next";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
@@ -20,10 +21,26 @@ export const useFreshLocks = () => {
     fresh,
     lock: (app: PhoneApp) => {
       void impactAsync(ImpactFeedbackStyle.Medium);
-      setFresh([...fresh, app.id]);
+      setFresh((current) => (current.includes(app.id) ? current : [...current, app.id]));
       lockApp(app);
     },
   };
+};
+
+/** Undoes a brand-new lock right away, or asks before taking the app off at midnight. */
+export const takeOffApp = (app: Pick<PhoneApp, "id" | "name">, fresh: boolean, t: TFunction) => {
+  if (fresh) {
+    undoLock(app.id);
+    return;
+  }
+  ask({
+    title: t("apps.offTitle", { app: app.name }),
+    text: t("apps.offText"),
+    stay: t("common.cancel"),
+    go: t("apps.off"),
+    onGo: () => freeTomorrow(app.id),
+    pose: { holds: "phone" },
+  });
 };
 
 export function LockRow({
@@ -41,20 +58,7 @@ export function LockRow({
   const always = APPS.some((other) => other.id === id);
   const leaves = added?.freeFrom !== undefined;
 
-  const takeOff = () => {
-    if (fresh) {
-      undoLock(id);
-      return;
-    }
-    ask({
-      title: t("apps.offTitle", { app: name }),
-      text: t("apps.offText"),
-      stay: t("common.cancel"),
-      go: t("apps.off"),
-      onGo: () => freeTomorrow(id),
-      pose: { holds: "phone" },
-    });
-  };
+  const takeOff = () => takeOffApp(app, fresh, t);
 
   return (
     <View className="min-h-[60px] flex-row items-center gap-3 py-2">

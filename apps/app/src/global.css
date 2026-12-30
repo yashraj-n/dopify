@@ -44,6 +44,7 @@
       --color-good: #15803d;
       --color-good-soft: #dcfce7;
       --color-bad: #dc2626;
+      --color-bad-soft: #fee2e2;
     }
     @variant dark {
       --color-canvas: #0b0d13;
@@ -74,6 +75,7 @@
       --color-good: #4ade80;
       --color-good-soft: #133021;
       --color-bad: #f87171;
+      --color-bad-soft: #3b151a;
     }
   }
 }

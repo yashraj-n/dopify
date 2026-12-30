@@ -306,6 +306,8 @@ export const mr: Dictionary = {
     until: "उद्यापर्यंत लॉक",
     keep: "राहू द्या",
     keepLabel: "{{app}} लॉक राहू द्या",
+    dropToUnlock: "काढण्यासाठी इथे सोडा",
+    holdToUnlock: "काढण्यासाठी दाबून खाली ओढा",
     none: "या नावाचे ॲप नाही",
   },
   cat: {

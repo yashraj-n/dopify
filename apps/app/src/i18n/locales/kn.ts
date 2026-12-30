@@ -306,6 +306,8 @@ export const kn: Dictionary = {
     until: "ನಾಳೆಯವರೆಗೆ ಲಾಕ್",
     keep: "ಇರಲಿ",
     keepLabel: "{{app}} ಲಾಕ್ ಆಗಿಯೇ ಇರಲಿ",
+    dropToUnlock: "ತೆಗೆಯಲು ಇಲ್ಲಿ ಬಿಡಿ",
+    holdToUnlock: "ತೆಗೆಯಲು ಒತ್ತಿ ಹಿಡಿದು ಕೆಳಗೆ ಎಳೆಯಿರಿ",
     none: "ಈ ಹೆಸರಿನ ಆ್ಯಪ್ ಇಲ್ಲ",
   },
   cat: {
