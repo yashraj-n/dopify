@@ -5,6 +5,7 @@ export type ColorName =
   | "canvas"
   | "card"
   | "sand"
+  | "bar"
   | "line"
   | "line-deep"
   | "ink"
@@ -22,7 +23,8 @@ export type ColorName =
   | "streak"
   | "on-streak"
   | "good"
-  | "bad";
+  | "bad"
+  | "bad-soft";
 
 /** The hex value in the theme that is showing now. */
 export const useColor = (name: ColorName) => String(useCSSVariable(`--color-${name}`));

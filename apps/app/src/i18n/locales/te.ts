@@ -306,6 +306,8 @@ export const te: Dictionary = {
     until: "రేపటి వరకు లాక్",
     keep: "ఉంచండి",
     keepLabel: "{{app}}‌ను లాక్‌లోనే ఉంచండి",
+    dropToUnlock: "తీసేయడానికి ఇక్కడ వదలండి",
+    holdToUnlock: "తీసేయడానికి నొక్కి పట్టుకుని కిందకు లాగండి",
     none: "ఈ పేరుతో యాప్ లేదు",
   },
   cat: {

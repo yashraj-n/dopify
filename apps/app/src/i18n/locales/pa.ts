@@ -306,6 +306,8 @@ export const pa: Dictionary = {
     until: "ਕੱਲ੍ਹ ਤੱਕ ਲੌਕ",
     keep: "ਰਹਿਣ ਦਿਓ",
     keepLabel: "{{app}} ਨੂੰ ਲੌਕ ਰਹਿਣ ਦਿਓ",
+    dropToUnlock: "ਹਟਾਉਣ ਲਈ ਇੱਥੇ ਛੱਡੋ",
+    holdToUnlock: "ਹਟਾਉਣ ਲਈ ਦਬਾ ਕੇ ਹੇਠਾਂ ਖਿੱਚੋ",
     none: "ਇਸ ਨਾਂ ਦੀ ਕੋਈ ਐਪ ਨਹੀਂ",
   },
   cat: {

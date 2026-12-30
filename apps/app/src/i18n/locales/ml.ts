@@ -306,6 +306,8 @@ export const ml: Dictionary = {
     until: "നാളെ വരെ ലോക്ക്",
     keep: "ഇരിക്കട്ടെ",
     keepLabel: "{{app}} ലോക്കായി ഇരിക്കട്ടെ",
+    dropToUnlock: "മാറ്റാൻ ഇവിടെ വിടൂ",
+    holdToUnlock: "മാറ്റാൻ അമർത്തിപ്പിടിച്ച് താഴേക്ക് വലിക്കൂ",
     none: "ഈ പേരിൽ ആപ്പ് ഇല്ല",
   },
   cat: {

@@ -297,6 +297,8 @@ export const en = {
     until: "Locked until tomorrow",
     keep: "Keep",
     keepLabel: "Keep {{app}} locked",
+    dropToUnlock: "Drop to unlock",
+    holdToUnlock: "Hold and drag down to take off",
     none: "No app with that name",
   },
   cat: {

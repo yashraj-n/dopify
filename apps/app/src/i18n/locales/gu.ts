@@ -306,6 +306,8 @@ export const gu: Dictionary = {
     until: "કાલ સુધી લૉક",
     keep: "રહેવા દો",
     keepLabel: "{{app}} લૉક રહેવા દો",
+    dropToUnlock: "કાઢવા માટે અહીં છોડો",
+    holdToUnlock: "કાઢવા માટે દબાવીને નીચે ખેંચો",
     none: "આ નામની કોઈ ઍપ નથી",
   },
   cat: {

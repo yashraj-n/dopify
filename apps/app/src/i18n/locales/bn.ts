@@ -306,6 +306,8 @@ export const bn: Dictionary = {
     until: "কাল পর্যন্ত লক",
     keep: "রেখে দিন",
     keepLabel: "{{app}} লক রাখুন",
+    dropToUnlock: "সরাতে এখানে ছাড়ুন",
+    holdToUnlock: "সরাতে চেপে ধরে নিচে টানুন",
     none: "এই নামে কোনো অ্যাপ নেই",
   },
   cat: {
